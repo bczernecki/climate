@@ -33,9 +33,11 @@ For \code{rank = "telemetry"} all years must be >= 2008.}
 Default \code{FALSE}.}
 
 \item{station}{name of meteorological station(s).
-For ranks \code{"synop"}, \code{"climate"}, \code{"precip"}: station name(s) in CAPITAL LETTERS.
+For ranks \code{"synop"}, \code{"climate"}, \code{"precip"}: station name(s) in CAPITAL LETTERS
+or station ID(s): 9-digit IMGW-PIB codes (e.g. \code{352160330}) or 5-digit WMO IDs
+for SYNOP stations (e.g. \code{12330}).
 Please note that station names may change over time — sometimes two names are required,
-e.g. \code{c("POZNAŃ", "POZNAŃ-ŁAWICA")}.
+e.g. \code{c("POZNAŃ", "POZNAŃ-ŁAWICA")}; using IDs avoids this problem.
 For \code{rank = "telemetry"}: station name(s) as listed by \code{stations_meteo_imgw_telemetry()}.
 \code{NULL} (default) downloads all available stations.}
 

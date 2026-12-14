@@ -14,9 +14,10 @@ hydro_imgw(interval, year, value = "H", station = NULL, ...)
 \item{value}{type of data (can be: state - "H" (default), flow - "Q", or
 temperature - "T")}
 
-\item{station}{vector of hydrological stations danepubliczne.imgw.pl;
-can be given as station name with CAPITAL LETTERS (character)
-It accepts either names (characters in CAPITAL LETTERS) or stations' IDs (numeric)}
+\item{station}{name(s) or ID(s) of hydrological station(s).
+Names should be given in CAPITAL LETTERS (partial matches are accepted);
+IDs are 9-digit IMGW-PIB codes (e.g. \code{150140010}) given as numbers or strings.
+Names and IDs can be mixed. A message is shown for stations that are not found.}
 
 \item{...}{other parameters that may be passed e.g. to the 'shortening'
 function that shortens column names}

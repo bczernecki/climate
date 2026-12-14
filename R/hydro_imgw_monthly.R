@@ -4,8 +4,10 @@
 #'
 #' @param year vector of years (e.g., 1966:2000)
 #' @param coords add coordinates of the stations (logical value TRUE or FALSE)
-#' @param station name or ID of hydrological station(s).
-#' It accepts names (characters in CAPITAL LETTERS) or stations' IDs (numeric)
+#' @param station name(s) or ID(s) of hydrological station(s).
+#' Names should be given in CAPITAL LETTERS (partial matches are accepted);
+#' IDs are 9-digit IMGW-PIB codes (e.g. `150140010`) given as numbers or strings.
+#' Names and IDs can be mixed. A message is shown for stations that are not found.
 #' @param allow_failure logical - whether to proceed or stop on failure. By default set to TRUE (i.e. don't stop on error). For debugging purposes change to FALSE
 #' @param ... other parameters that may be passed to the 'shortening' function that shortens column names
 #' @importFrom utils download.file unzip read.csv
@@ -95,21 +97,10 @@ hydro_imgw_monthly_bp = function(year,
   all_data = merge(as.data.frame(climate::imgw_hydro_stations), 
                      all_data, by.x = "id", by.y = "PSKDSZS", all.y = TRUE)
   #station selection
-  if (!is.null(station)) {
-    if (is.character(station)) {
-      all_data = all_data[substr(all_data$PSNZWP, 1, nchar(station)) == station, ]
-      if (nrow(all_data) == 0) {
-        stop("Selected station(s) is not available in the database.", call. = FALSE)
-      }
-    } else if (is.numeric(station)) {
-      all_data = all_data[all_data$PSKDSZS %in% station, ]
-      if (nrow(all_data) == 0) {
-        stop("Selected station(s) is not available in the database.", call. = FALSE)
-      }
-    } else {
-      stop("Selected station(s) are not in the proper format.", call. = FALSE)
-    }
-  }
+  all_data = imgw_filter_stations(all_data, station,
+                                  id_col = c("id", "PSKDSZS"),
+                                  name_col = "PSNZWP",
+                                  type = "hydro")
   all_data = all_data[do.call(order, all_data[grep(x = colnames(all_data), "PSNZWP|MCROKH")]), ]
   # fix dates and add as seperate column:
   yy_ind = grep(x = colnames(all_data), "MCROKH")

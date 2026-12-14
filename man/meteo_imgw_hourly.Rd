@@ -24,7 +24,13 @@ meteo_imgw_hourly(
 
 \item{coords}{add coordinates of the station (logical value TRUE or FALSE)}
 
-\item{station}{name of meteorological station(s) (character vector)}
+\item{station}{name(s) or ID(s) of meteorological station(s).
+Names should be given in CAPITAL LETTERS (partial matches are accepted).
+IDs can be given as numbers or strings: 9-digit IMGW-PIB codes (e.g. \code{352160330})
+or 5-digit WMO IDs for SYNOP stations (e.g. \code{12330}); names and IDs can be mixed.
+Please note that station names may change over time and thus sometimes 2 names
+are required, e.g. \code{c("POZNAŃ", "POZNAŃ-ŁAWICA")} - using IDs avoids this problem.
+A message is shown for stations that are not found.}
 
 \item{allow_failure}{logical - whether to proceed or stop on failure. By default set to TRUE (i.e. don't stop on error). For debugging purposes change to FALSE}
 

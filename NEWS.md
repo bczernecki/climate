@@ -1,3 +1,12 @@
+# climate (development version)
+
+* IMGW stations can again be selected by ID in `hydro_imgw*()` and `meteo_imgw*()` (#130):
+  9-digit IMGW-PIB codes (e.g. `150140010`, `352160330`) or, for SYNOP stations, WMO IDs (e.g. `12330`).
+  Names and IDs can be mixed in one vector
+* station selection is now shared by all IMGW functions; stations that are not found are reported with a message,
+  and if none of the selected stations is found the function no longer silently returns all stations
+
+
 # climate 1.4.2
 
 * fixed missing daily temperature means for IMGW meteorological dataset
