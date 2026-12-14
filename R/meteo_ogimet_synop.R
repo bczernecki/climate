@@ -50,11 +50,13 @@
 #'   * `tmin` — Daily minimum temperature from Section 3 (°C).
 #'   * `wd` — Wind direction (degrees).
 #'   * `ws` — Wind speed (m/s or knots, per `wind_unit`).
-#'   * `gust` — Highest gust speed from Section 3, same unit as `ws`.
+#'   * `gust` — Highest gust speed from Section 3 (the highest one when several
+#'     gusts, e.g. 910ff and 911ff, are reported), same unit as `ws`.
 #'   * `press` — Station-level pressure (hPa).
 #'   * `slp` — Sea-level pressure (hPa).
 #'   * `press_tend` — 3-hour pressure change (hPa).
-#'   * `precip` — Precipitation amount (mm).
+#'   * `precip` — Precipitation amount (mm) from Section 1, or from Section 3 when
+#'     Section 1 has no precipitation group (period in `precipitation_time` of the full output).
 #'   * `Nt` — Total cloud cover (oktas, 0–8) from the `Nddff` group.
 #'   * `Nh` — Cover of low clouds (genera Sc, St, Cu, Cb) in oktas (0–8),
 #'     from Section 1 group `8NhCLCMCH`; `NA` when not reported.
@@ -70,11 +72,11 @@
 #'   `wind_estimated`, `visibility`, `cloud_cover`, `wind_direction`,
 #'   `wind_speed`, `air_temperature`, `dewpoint_temperature`,
 #'   `station_pressure`, `sea_level_pressure`, `pressure_tendency`,
-#'   `pressure_change`, `precipitation_amount`, `precipitation_time`,
+#'   `pressure_change`, `precipitation_amount`, `precipitation_time`, `precipitation_24h`,
 #'   `cloud_base_min`, `cloud_base_max`, `low_cloud_type`, `middle_cloud_type`,
 #'   `high_cloud_type`, `low_cloud_amount`, `maximum_temperature`,
-#'   `minimum_temperature`, `gust`, `sunshine_duration`,
-#'   `snow_depth`, `snow_depth_state`, `source`.
+#'   `minimum_temperature`, `gust`, `gust_period`, `sunshine_duration`,
+#'   `snow_depth`, `snow_depth_state`, `sea_surface_temperature`, `source`.
 #'
 #'   Returns `NULL` invisibly when the download fails and `allow_failure = TRUE`.
 #'

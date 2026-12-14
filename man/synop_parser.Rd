@@ -30,18 +30,25 @@ appropriate, \code{NA} when not present in the message):
 \code{wind_unit}, \code{wind_estimated}, \code{visibility}, \code{cloud_cover},
 \code{wind_direction}, \code{wind_speed}, \code{air_temperature}, \code{dewpoint_temperature},
 \code{station_pressure}, \code{sea_level_pressure}, \code{pressure_tendency},
-\code{pressure_change}, \code{precipitation_amount}, \code{precipitation_time},
+\code{pressure_change},
+\code{precipitation_amount} (mm; from Section 1 group 6RRRtR or, when absent, from Section 3),
+\code{precipitation_time} (length of the precipitation period in hours, WMO code table 4019),
+\code{precipitation_24h} (total precipitation in the last 24 h from Section 3 group 7RRRR, mm),
 \code{cloud_base_min}, \code{cloud_base_max}, \code{low_cloud_type},
 \code{middle_cloud_type}, \code{high_cloud_type}, \code{low_cloud_amount},
 \code{maximum_temperature} (Section 3 daily maximum, °C),
 \code{minimum_temperature} (Section 3 daily minimum, °C),
-\code{gust} (highest gust speed from Section 3 group 910ff/911ff, in the wind unit of the message),
+\code{gust} (highest gust speed from Section 3 groups 910ff/911ff; when several gusts are reported
+the highest one is kept; in the wind unit of the message),
+\code{gust_period} (period of that gust in hours: 1/6 for 910ff, from group 907tt when given,
+otherwise 6 h at main and 3 h at intermediate synoptic hours; \code{NA} when unknown),
 \code{cloudiness_height} (cloud cover in oktas of the highest cloud layer reported in Section 3,
 i.e. cirrus/cirrocumulus/cirrostratus; \code{NA} when absent),
 \code{sunshine_duration} (daily sunshine in hours, from Section 3 group 55SSS),
 \code{snow_depth} (total snow depth in cm; 0 for trace amounts, \code{NA} for non-continuous cover or
 unmeasurable depth), \code{snow_depth_state} (descriptive state of ground with snow/ice per WMO
 code table 0975, e.g. \code{"Even layer of loose dry snow covering ground completely"}),
+\code{sea_surface_temperature} (°C, from Section 2 group 0SnTwTwTw; Section 2 groups are otherwise skipped),
 \code{source} (the original SYNOP message string).
 Row names are sequential integers.
 }

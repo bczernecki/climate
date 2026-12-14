@@ -51,11 +51,13 @@ row per decoded SYNOP observation. Columns:
 \item \code{tmin} — Daily minimum temperature from Section 3 (°C).
 \item \code{wd} — Wind direction (degrees).
 \item \code{ws} — Wind speed (m/s or knots, per \code{wind_unit}).
-\item \code{gust} — Highest gust speed from Section 3, same unit as \code{ws}.
+\item \code{gust} — Highest gust speed from Section 3 (the highest one when several
+gusts, e.g. 910ff and 911ff, are reported), same unit as \code{ws}.
 \item \code{press} — Station-level pressure (hPa).
 \item \code{slp} — Sea-level pressure (hPa).
 \item \code{press_tend} — 3-hour pressure change (hPa).
-\item \code{precip} — Precipitation amount (mm).
+\item \code{precip} — Precipitation amount (mm) from Section 1, or from Section 3 when
+Section 1 has no precipitation group (period in \code{precipitation_time} of the full output).
 \item \code{Nt} — Total cloud cover (oktas, 0–8) from the \code{Nddff} group.
 \item \code{Nh} — Cover of low clouds (genera Sc, St, Cu, Cb) in oktas (0–8),
 from Section 1 group \verb{8NhCLCMCH}; \code{NA} when not reported.
@@ -72,11 +74,11 @@ followed by all columns produced by \code{\link[=synop_parser]{synop_parser()}} 
 \code{wind_estimated}, \code{visibility}, \code{cloud_cover}, \code{wind_direction},
 \code{wind_speed}, \code{air_temperature}, \code{dewpoint_temperature},
 \code{station_pressure}, \code{sea_level_pressure}, \code{pressure_tendency},
-\code{pressure_change}, \code{precipitation_amount}, \code{precipitation_time},
+\code{pressure_change}, \code{precipitation_amount}, \code{precipitation_time}, \code{precipitation_24h},
 \code{cloud_base_min}, \code{cloud_base_max}, \code{low_cloud_type}, \code{middle_cloud_type},
 \code{high_cloud_type}, \code{low_cloud_amount}, \code{maximum_temperature},
-\code{minimum_temperature}, \code{gust}, \code{sunshine_duration},
-\code{snow_depth}, \code{snow_depth_state}, \code{source}.
+\code{minimum_temperature}, \code{gust}, \code{gust_period}, \code{sunshine_duration},
+\code{snow_depth}, \code{snow_depth_state}, \code{sea_surface_temperature}, \code{source}.
 
 Returns \code{NULL} invisibly when the download fails and \code{allow_failure = TRUE}.
 }

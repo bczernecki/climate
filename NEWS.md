@@ -1,3 +1,17 @@
+# climate 1.4.4
+
+Fixes in the SYNOP decoder (`synop_parser()`, used by `meteo_ogimet(source = "synop")`):
+
+* precipitation reported in Section 3 (`333 6RRRtR`) is now decoded and used for `precipitation_amount`
+  when Section 1 has no precipitation group, e.g. most French and Spanish stations (`iR = 2`)
+* fixed the precipitation period (WMO code table 4019): all periods were shifted, e.g. 6 h was decoded as 12 h
+* Section 2 (`222Dsvs`, maritime data) no longer overwrites Section 1 values such as air temperature,
+  dew point or pressure; sea surface temperature is decoded into `sea_surface_temperature`
+* radiation groups following `55SSS`/`553SS` are no longer decoded as maximum/minimum temperature
+* a group with a non-numeric header (e.g. `/////`) no longer causes the following group to be skipped
+* new columns: `precipitation_24h` (`7RRRR`), `gust_period` (from `907tt`, `910ff`, or the observation hour)
+
+
 # climate 1.4.2
 
 * fixed missing daily temperature means for IMGW meteorological dataset
