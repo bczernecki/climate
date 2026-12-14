@@ -11,6 +11,7 @@
 #' @return list (one element per ID) of character vectors with candidate codes
 #' @keywords internal
 #' @noRd
+
 imgw_station_codes = function(ids, type = c("meteo", "hydro")) {
   type = match.arg(type)
   meta = climate::imgw_meteo_stations
@@ -25,6 +26,7 @@ imgw_station_codes = function(ids, type = c("meteo", "hydro")) {
   })
 }
 
+
 #' Find rows matching selected IMGW stations
 #'
 #' @param data data.frame or data.table with IMGW data
@@ -35,6 +37,7 @@ imgw_station_codes = function(ids, type = c("meteo", "hydro")) {
 #' @return list with `rows` (integer row indices) and `found` (logical vector named by `station`)
 #' @keywords internal
 #' @noRd
+
 imgw_match_stations = function(data, station, id_col, name_col, type = c("meteo", "hydro")) {
   type = match.arg(type)
   station = trimws(as.character(station))
@@ -67,6 +70,7 @@ imgw_match_stations = function(data, station, id_col, name_col, type = c("meteo"
   list(rows = sort(unique(unlist(hits))), found = found)
 }
 
+
 #' Inform about IMGW stations that were not found
 #'
 #' Prints a message for every station that was not found in the downloaded data
@@ -75,6 +79,7 @@ imgw_match_stations = function(data, station, id_col, name_col, type = c("meteo"
 #' @param found named logical vector as returned by `imgw_match_stations()`
 #' @keywords internal
 #' @noRd
+
 imgw_report_missing_stations = function(found) {
   if (length(found) == 0 || all(found)) {
     return(invisible(NULL))
@@ -89,6 +94,7 @@ imgw_report_missing_stations = function(found) {
   invisible(NULL)
 }
 
+
 #' Subset IMGW data to selected stations
 #'
 #' Stations can be selected by name (as used by IMGW-PIB, e.g. `"POZNAŃ"`; partial
@@ -99,6 +105,7 @@ imgw_report_missing_stations = function(found) {
 #' @return `data` limited to the rows of selected stations
 #' @keywords internal
 #' @noRd
+
 imgw_filter_stations = function(data, station, id_col, name_col, type = c("meteo", "hydro")) {
   if (is.null(station)) {
     return(data)
