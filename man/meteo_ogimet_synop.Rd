@@ -32,7 +32,7 @@ parameter is used and \code{station} is ignored. The full date range is
 fetched in a single request.}
 
 \item{simplified}{Logical. When \code{TRUE} (default) returns a compact \code{data.frame} with
-20 standardised columns (see \strong{Value} below). When \code{FALSE} the
+21 standardised columns (see \strong{Value} below). When \code{FALSE} the
 full parser output is returned.}
 
 \item{allow_failure}{Logical. When \code{TRUE} (default) network errors are caught
@@ -56,8 +56,11 @@ gusts, e.g. 910ff and 911ff, are reported), same unit as \code{ws}.
 \item \code{press} — Station-level pressure (hPa).
 \item \code{slp} — Sea-level pressure (hPa).
 \item \code{press_tend} — 3-hour pressure change (hPa).
-\item \code{precip} — Precipitation amount (mm) from Section 1, or from Section 3 when
-Section 1 has no precipitation group (period in \code{precipitation_time} of the full output).
+\item \code{precip} — Precipitation amount (mm) accumulated over the last \code{precip_time} hours,
+taken from Section 1 or, when Section 1 has no precipitation group, from Section 3.
+\item \code{precip_time} — Length of the period (hours) covered by \code{precip}, e.g. 1, 3, 6, 12 or 24.
+Periods differ between observations (e.g. hourly values and 12-hour totals at main
+synoptic hours), so filter by \code{precip_time} before summing \code{precip} to avoid double counting.
 \item \code{Nt} — Total cloud cover (oktas, 0–8) from the \code{Nddff} group.
 \item \code{Nh} — Cover of low clouds (genera Sc, St, Cu, Cb) in oktas (0–8),
 from Section 1 group \verb{8NhCLCMCH}; \code{NA} when not reported.

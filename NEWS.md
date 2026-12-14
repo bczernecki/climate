@@ -10,6 +10,8 @@ Fixes in the SYNOP decoder (`synop_parser()`, used by `meteo_ogimet(source = "sy
 * radiation groups following `55SSS`/`553SS` are no longer decoded as maximum/minimum temperature
 * a group with a non-numeric header (e.g. `/////`) no longer causes the following group to be skipped
 * new columns: `precipitation_24h` (`7RRRR`), `gust_period` (from `907tt`, `910ff`, or the observation hour)
+* the simplified output of `meteo_ogimet(source = "synop")` has a new `precip_time` column with the period
+  (hours) covered by `precip`; periods differ between observations, so filter by it before summing `precip`
 
 
 # climate 1.4.2

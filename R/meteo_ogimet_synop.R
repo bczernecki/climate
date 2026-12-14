@@ -33,7 +33,7 @@
 #'   parameter is used and `station` is ignored. The full date range is
 #'   fetched in a single request.
 #' @param simplified Logical. When `TRUE` (default) returns a compact `data.frame` with
-#'   20 standardised columns (see **Value** below). When `FALSE` the
+#'   21 standardised columns (see **Value** below). When `FALSE` the
 #'   full parser output is returned.
 #' @param allow_failure Logical. When `TRUE` (default) network errors are caught
 #'   and a message is emitted; when `FALSE` errors propagate to the caller.
@@ -55,8 +55,11 @@
 #'   * `press` — Station-level pressure (hPa).
 #'   * `slp` — Sea-level pressure (hPa).
 #'   * `press_tend` — 3-hour pressure change (hPa).
-#'   * `precip` — Precipitation amount (mm) from Section 1, or from Section 3 when
-#'     Section 1 has no precipitation group (period in `precipitation_time` of the full output).
+#'   * `precip` — Precipitation amount (mm) accumulated over the last `precip_time` hours,
+#'     taken from Section 1 or, when Section 1 has no precipitation group, from Section 3.
+#'   * `precip_time` — Length of the period (hours) covered by `precip`, e.g. 1, 3, 6, 12 or 24.
+#'     Periods differ between observations (e.g. hourly values and 12-hour totals at main
+#'     synoptic hours), so filter by `precip_time` before summing `precip` to avoid double counting.
 #'   * `Nt` — Total cloud cover (oktas, 0–8) from the `Nddff` group.
 #'   * `Nh` — Cover of low clouds (genera Sc, St, Cu, Cb) in oktas (0–8),
 #'     from Section 1 group `8NhCLCMCH`; `NA` when not reported.
@@ -228,6 +231,7 @@ meteo_ogimet_synop_bp = function(station, date, country, country_name, simplifie
     slp              = out$sea_level_pressure,
     press_tend       = out$pressure_change,
     precip           = out$precipitation_amount,
+    precip_time      = out$precipitation_time,
     Nt               = out$cloud_cover,
     Nh               = out$low_cloud_amount,
     N_base           = out$cloud_base_min,
