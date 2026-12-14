@@ -1,4 +1,4 @@
-# climate (development version)
+# climate 1.4.3
 
 * IMGW stations can again be selected by ID in `hydro_imgw*()` and `meteo_imgw*()` (#130):
   9-digit IMGW-PIB codes (e.g. `150140010`, `352160330`) or, for SYNOP stations, WMO IDs (e.g. `12330`).
