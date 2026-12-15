@@ -931,7 +931,8 @@ test_that("Hour encode_convert passes through via encode", {
 # ── Snow depth (Section 3, group 4E'sss) ─────────────────────────────────────
 
 test_that("snow depth: trace (sss=997) is decoded to 0 with correct state", {
-  msg = "AAXX 15061 12530 11225 80000 11012 21012 39997 40204 56006 69902 72022 885// 333 11011 21017 3/102 47997 79999 93097="
+  msg = paste("AAXX 15061 12530 11225 80000 11012 21012 39997 40204 56006",
+              "69902 72022 885// 333 11011 21017 3/102 47997 79999 93097=")
   row = synop_parser(msg, as_data_frame = TRUE)
   expect_equal(row$snow_depth, 0)
   expect_equal(row$snow_depth_state, "Even layer of loose dry snow covering ground completely")
@@ -977,4 +978,94 @@ test_that("invalid wind direction in Nddff emits full context message chain", {
     synop_parser("AAXX 10061 11035 11234 88695 11020 21015="),
     "Warning decoding with code table: 86"
   )
+})
+
+# ── regression tests from real French / Spanish SYNOPs (Ogimet) ──────────────
+
+decode_df = function(msg) suppressMessages(synop_parser(msg, as_data_frame = TRUE))
+
+test_that("precipitation period (code table 4019) is decoded correctly", {
+  expected = c("1" = 6, "2" = 12, "3" = 18, "4" = 24, "5" = 1, "6" = 2, "7" = 3, "8" = 9, "9" = 15)
+  for (t in names(expected)) {
+    expect_equal(TimeBeforeObs$new()$decode(t)$value, expected[[t]], info = paste("tR =", t))
+  }
+  expect_null(TimeBeforeObs$new()$decode("0"))
+  # 69901: trace of precipitation in the last 6 h
+  df = decode_df("AAXX 15004 07200 01460 81519 10116 20113 30199 40220 56006 69901 72022")
+  expect_equal(df$precipitation_amount, 0)
+  expect_equal(df$precipitation_time, 6)
+})
+
+test_that("section 3 precipitation (6RRRt) is used when section 1 has none (iR = 2)", {
+  df = decode_df("AAXX 15014 07149 22980 13301 10186 20145 30105 40211 57002 81030 333 60005 81360 90710 91103 93100=")
+  expect_equal(df$precipitation_amount, 0)
+  expect_equal(df$precipitation_time, 1)
+  df = decode_df("AAXX 15124 08001 21562 52310 10152 20101 30110 40150 58010 333 60124")
+  expect_equal(df$precipitation_amount, 12)
+  expect_equal(df$precipitation_time, 24)
+})
+
+test_that("section 1 precipitation takes precedence over section 3", {
+  df = decode_df(paste("AAXX 15064 07003 065// 81210 10031 20015 30256 40267 56007 60002",
+                       "333 10033 20018 3/001 55074 60007 70002 90710 91116 555 60005"))
+  expect_equal(df$precipitation_time, 12)
+  r = suppressMessages(synop_parser("AAXX 15064 07003 065// 81210 10031 20015 30256 40267 56007 60002 333 60007"))
+  expect_equal(r$precipitation_s3$time_before_obs$value, 3)
+})
+
+test_that("24-hour precipitation (7RRRR) is decoded from section 3", {
+  df = decode_df(paste("AAXX 15064 07003 065// 81210 10031 20015 30256 40267 56007",
+                       "60002 333 10033 20018 3/001 55074 60007 70002 90710 91116"))
+  expect_equal(df$precipitation_24h, 0.2)
+  expect_equal(decode_df("AAXX 15064 07003 065// 81210 10031 333 79999")$precipitation_24h, 0)
+})
+
+test_that("section 2 groups do not overwrite section 1 values", {
+  df = decode_df(paste("AAXX 15004 07200 01460 81519 10116 20113 30199 40220",
+                       "56006 72022 887// 22200 00165 10504 20605 311// 333 60007"))
+  expect_equal(df$air_temperature, 11.6)
+  expect_equal(df$dewpoint_temperature, 11.3)
+  expect_equal(df$station_pressure, 1019.9, tolerance = 0.01)
+  expect_equal(df$sea_surface_temperature, 16.5)
+  expect_equal(df$precipitation_time, 3)
+  # 222// no longer produces a warning
+  expect_silent(synop_parser("AAXX 15034 07200 22462 81216 10112 20107 30186 40207 56013 886// 222// 328// 333 60007"))
+})
+
+test_that("radiation groups after 55SSS / 553SS are not decoded as Tmax / Tmin", {
+  df = decode_df(paste("AAXX 15064 08215 01975 00403 10208 20035 38183 48559 53001 60002",
+                       "70000 80000 90600 333 20186 30015 51344 55138 20135 60007 79999="))
+  expect_equal(df$minimum_temperature, 18.6)
+  expect_equal(df$sunshine_duration, 13.8)
+  df = decode_df(paste("AAXX 15001 08117 05/66 /1203 11024 21112 38371 48580",
+                       "58011 60001 333 55300 20000 59045 60007 91003 90710 91104=="))
+  expect_true(is.na(df$minimum_temperature))
+  expect_true(is.na(df$sunshine_duration))
+})
+
+test_that("gust period is taken from 907tt or from the observation hour", {
+  # 90710: last hour
+  expect_equal(decode_df("AAXX 15014 07149 22980 13301 10186 333 90710 91103")$gust_period, 1)
+  # 910ff: 10-minute gust
+  expect_equal(decode_df("AAXX 15014 08001 22980 13301 10186 333 91005")$gust_period, 10 / 60)
+  # no 907tt: period of past weather (6 h at main hours, 3 h at intermediate hours, otherwise unknown)
+  expect_equal(decode_df("AAXX 15124 12330 21562 52310 10152 333 91120")$gust_period, 6)
+  expect_equal(decode_df("AAXX 15094 12330 21562 52310 10152 333 91120")$gust_period, 3)
+  expect_true(is.na(decode_df("AAXX 15104 12330 21562 52310 10152 333 91120")$gust_period))
+})
+
+test_that("a group with an unparseable header does not skip the next group", {
+  df = decode_df("AAXX 15124 12330 21562 52310 ///// 10152 20101")
+  expect_equal(df$air_temperature, 15.2)
+})
+
+
+test_that("the highest of several reported gusts is kept", {
+  # 91001: 10-minute gust 1 m/s; 90710 91104: last-hour gust 4 m/s
+  df = decode_df("AAXX 15081 08056 25/68 /1201 11056 21075 39445 40338 53005 333 60005 91001 90710 91104==")
+  expect_equal(df$gust, 4)
+  expect_equal(df$gust_period, 1)
+  df = decode_df("AAXX 15081 08056 25/68 /1201 11056 333 91009 90710 91104")
+  expect_equal(df$gust, 9)
+  expect_equal(df$gust_period, 10 / 60)
 })
