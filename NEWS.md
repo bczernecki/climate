@@ -1,10 +1,25 @@
 # climate 1.4.3
 
-* IMGW stations can again be selected by ID in `hydro_imgw*()` and `meteo_imgw*()` (#130):
+Support for station selection by both, station name or station ID in `hydro_imgw*()` and `meteo_imgw*()`:
+
+* Selective download for IMGW stations is again able to select stations not only by name but also by ID in `hydro_imgw*()` and `meteo_imgw*()`:
   9-digit IMGW-PIB codes (e.g. `150140010`, `352160330`) or, for SYNOP stations, WMO IDs (e.g. `12330`).
   Names and IDs can be mixed in one vector
-* station selection is now shared by all IMGW functions; stations that are not found are reported with a message,
-  and if none of the selected stations is found the function no longer silently returns all stations
+* Stations that are not found are reported with a message.
+  If none of the selected stations is found then entire year is returned
+
+Fixes in the SYNOP decoder (`synop_parser()`, used by `meteo_ogimet(source = "synop")`):
+
+* precipitation reported in Section 3 (`333 6RRRtR`) is now decoded and used for `precipitation_amount`
+  when Section 1 has no precipitation group, e.g. most French and Spanish stations (`iR = 2`)
+* fixed the precipitation period (WMO code table 4019): all periods were shifted, e.g. 6 h was decoded as 12 h
+* Section 2 (`222Dsvs`, maritime data) no longer overwrites Section 1 values such as air temperature,
+  dew point or pressure; sea surface temperature is decoded into `sea_surface_temperature`
+* radiation groups following `55SSS`/`553SS` are no longer decoded as maximum/minimum temperature
+* a group with a non-numeric header (e.g. `/////`) no longer causes the following group to be skipped
+* new columns: `precipitation_24h` (`7RRRR`), `gust_period` (from `907tt`, `910ff`, or the observation hour)
+* the simplified output of `meteo_ogimet(source = "synop")` has a new `precip_time` column with the period
+  (hours) covered by `precip`; periods differ between observations, so filter by it before summing `precip`
 
 
 # climate 1.4.2

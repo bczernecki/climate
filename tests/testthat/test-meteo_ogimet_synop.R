@@ -133,3 +133,16 @@ test_that("parser Nt=cloud_cover and Nh=low_cloud_amount are decoded correctly",
   expect_equal(row$cloud_cover,      7)   # Nt source
   expect_equal(row$low_cloud_amount, 5)   # Nh source
 })
+
+
+test_that(".synop_simplify reports the precipitation period next to precip", {
+  msgs = c("AAXX 15014 07149 22980 13301 10186 20145 30105 40211 57002 81030 333 60005 90710 91103",
+           "AAXX 15064 07003 065// 81210 10031 20015 30256 40267 56007 60102 333 60007")
+  full = suppressMessages(synop_parser(msgs, as_data_frame = TRUE))
+  full$Date = as.POSIXct(c("2015-07-15 01:00", "2015-07-15 06:00"), tz = "UTC")
+  simple = .synop_simplify(full)
+  expect_true(all(c("precip", "precip_time") %in% names(simple)))
+  expect_equal(which(names(simple) == "precip_time"), which(names(simple) == "precip") + 1)
+  expect_equal(simple$precip, c(0, 10))
+  expect_equal(simple$precip_time, c(1, 12))
+})

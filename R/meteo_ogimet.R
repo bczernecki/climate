@@ -54,8 +54,11 @@
 #' **synop output** (`source = "synop"`, `simplified = TRUE` or `return_list = TRUE` `$data`):
 #' A `data.frame` with one row per decoded SYNOP observation and approx. 20 columns:
 #' `date` (POSIXct UTC), `station`, `t2m`, `dpt2m`, `rel_hum`, `tmax`,
-#' `tmin`, `wd`, `ws`, `gust`, `press`, `slp`, `press_tend`, `precip`,
+#' `tmin`, `wd`, `ws`, `gust`, `press`, `slp`, `press_tend`, `precip`, `precip_time`,
 #' `Nt`, `Nh`, `N_base`, `insol`, `visibility`, `snow`.
+#' `precip` is the precipitation amount (mm) over the last `precip_time` hours; the period
+#' differs between observations (e.g. 1 h, 6 h, 12 h), so filter by `precip_time` before
+#' summing `precip` to avoid double counting.
 #'
 #' **synop output** (`source = "synop"`, `simplified = FALSE`):
 #' A `data.frame` with 30+ columns from [synop_parser()], prefixed by `station_id`

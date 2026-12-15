@@ -30,18 +30,25 @@
 #'   `wind_unit`, `wind_estimated`, `visibility`, `cloud_cover`,
 #'   `wind_direction`, `wind_speed`, `air_temperature`, `dewpoint_temperature`,
 #'   `station_pressure`, `sea_level_pressure`, `pressure_tendency`,
-#'   `pressure_change`, `precipitation_amount`, `precipitation_time`,
+#'   `pressure_change`,
+#'   `precipitation_amount` (mm; from Section 1 group 6RRRtR or, when absent, from Section 3),
+#'   `precipitation_time` (length of the precipitation period in hours, WMO code table 4019),
+#'   `precipitation_24h` (total precipitation in the last 24 h from Section 3 group 7RRRR, mm),
 #'   `cloud_base_min`, `cloud_base_max`, `low_cloud_type`,
 #'   `middle_cloud_type`, `high_cloud_type`, `low_cloud_amount`,
 #'   `maximum_temperature` (Section 3 daily maximum, °C),
 #'   `minimum_temperature` (Section 3 daily minimum, °C),
-#'   `gust` (highest gust speed from Section 3 group 910ff/911ff, in the wind unit of the message),
+#'   `gust` (highest gust speed from Section 3 groups 910ff/911ff; when several gusts are reported
+#'   the highest one is kept; in the wind unit of the message),
+#'   `gust_period` (period of that gust in hours: 1/6 for 910ff, from group 907tt when given,
+#'   otherwise 6 h at main and 3 h at intermediate synoptic hours; `NA` when unknown),
 #'   `cloudiness_height` (cloud cover in oktas of the highest cloud layer reported in Section 3,
 #'   i.e. cirrus/cirrocumulus/cirrostratus; `NA` when absent),
 #'   `sunshine_duration` (daily sunshine in hours, from Section 3 group 55SSS),
 #'   `snow_depth` (total snow depth in cm; 0 for trace amounts, `NA` for non-continuous cover or
 #'   unmeasurable depth), `snow_depth_state` (descriptive state of ground with snow/ice per WMO
 #'   code table 0975, e.g. `"Even layer of loose dry snow covering ground completely"`),
+#'   `sea_surface_temperature` (°C, from Section 2 group 0SnTwTwTw; Section 2 groups are otherwise skipped),
 #'   `source` (the original SYNOP message string).
 #'   Row names are sequential integers.
 #' @examples
@@ -109,6 +116,51 @@ synop_parser = function(message, country = NULL, simplify = TRUE, as_data_frame 
   lst
 }
 
+# Internal helper: TRUE for the section 2 header group 222Dsvs.
+# (A section 1 group cannot start with 222: 2snTdTdTd has sn = 0, 1 or 9.)
+.is_section2_header = function(group) {
+  grepl("^222([0-9/]{2})?$", group)
+}
+
+# Internal helper: decode tt from group 907tt (WMO code table 4077) into a period in hours.
+# 01-60: units of 6 minutes; 61-66: up to 7-12 h; 67: 12-18 h; other values: unknown (NULL).
+.decode_period_4077 = function(tt) {
+  tt = suppressWarnings(as.integer(tt))
+  if (is.na(tt) || tt < 1) {
+    return(NULL)
+  }
+  hours = if (tt <= 60) tt * 6 / 60 else if (tt <= 66) tt - 54 else if (tt == 67) 18 else NA
+  if (is.na(hours)) NULL else list(value = hours, unit = "h")
+}
+
+# Internal helper: period of 911ff gust when no 907tt group is given. It is the period of past
+# weather (W1W2): 6 h at main synoptic hours, 3 h at intermediate ones, otherwise unknown (NULL).
+.default_gust_period = function(data) {
+  hour = suppressWarnings(as.integer(.sg(data, "obs_time", "hour", "value")))
+  if (is.na(hour)) {
+    return(NULL)
+  }
+  if (hour %% 6 == 0) {
+    list(value = 6, unit = "h")
+  } else if (hour %% 3 == 0) {
+    list(value = 3, unit = "h")
+  } else {
+    NULL
+  }
+}
+
+# Internal helper: the reported gust with the highest speed (first one on ties), or NULL.
+.max_gust = function(gusts) {
+  if (is.null(gusts) || !is.list(gusts) || length(gusts) == 0) {
+    return(NULL)
+  }
+  speeds = vapply(gusts, function(g) suppressWarnings(as.numeric(.sg(g, "speed", "value"))), numeric(1))
+  if (all(is.na(speeds))) {
+    return(NULL)
+  }
+  gusts[[which.max(speeds)]]
+}
+
 # Internal helper: flatten one decoded SYNOP list into a single-row data.frame.
 # `source` is the original SYNOP message string, added as the last column.
 .synop_to_row = function(x, source = NA_character_) {
@@ -130,8 +182,20 @@ synop_parser = function(message, country = NULL, simplify = TRUE, as_data_frame 
     sea_level_pressure   = .sg(x, "sea_level_pressure", "value"),
     pressure_tendency    = .sg(x, "pressure_tendency", "tendency", "value"),
     pressure_change      = .sg(x, "pressure_tendency", "change",   "value"),
-    precipitation_amount = .sg(x, "precipitation_s1", "amount",   "value"),
-    precipitation_time   = .sg(x, "precipitation_s1", "time_before_obs", "value"),
+    # section 1 precipitation (6RRRtR) takes precedence; section 3 is used when absent
+    precipitation_amount = {
+      p1 = .sg(x, "precipitation_s1", "amount", "value")
+      if (!is.na(p1)) p1 else .sg(x, "precipitation_s3", "amount", "value")
+    },
+    precipitation_time   = {
+      p1 = .sg(x, "precipitation_s1", "amount", "value")
+      if (!is.na(p1)) {
+        .sg(x, "precipitation_s1", "time_before_obs", "value")
+      } else {
+        .sg(x, "precipitation_s3", "time_before_obs", "value")
+      }
+    },
+    precipitation_24h    = .sg(x, "precipitation_24h", "amount", "value"),
     cloud_base_min       = .sg(x, "lowest_cloud_base", "min"),
     cloud_base_max       = .sg(x, "lowest_cloud_base", "max"),
     low_cloud_type       = .sg(x, "cloud_types",      "low_cloud_type",    "value"),
@@ -140,9 +204,17 @@ synop_parser = function(message, country = NULL, simplify = TRUE, as_data_frame 
     low_cloud_amount     = .sg(x, "cloud_types",      "low_cloud_amount",  "value"),
     maximum_temperature  = .sg(x, "maximum_temperature", "value"),
     minimum_temperature  = .sg(x, "minimum_temperature", "value"),
-    gust                 = {
-      gusts = x[["highest_gust"]]
-      if (!is.null(gusts) && length(gusts) > 0) .sg(gusts[[1]], "speed", "value") else NA_real_
+    # highest of all reported gusts (e.g. 910ff and 911ff) and the period of that gust
+    gust                 = .sg(.max_gust(x[["highest_gust"]]), "speed", "value"),
+    gust_period          = {
+      g1 = .max_gust(x[["highest_gust"]])
+      if (!is.null(g1)) {
+        if (!is.null(g1[["time_before_obs"]])) {
+          as.numeric(g1[["time_before_obs"]][["value"]])
+        } else if (!is.null(g1[["measure_period"]])) {
+          as.numeric(g1[["measure_period"]][["value"]]) / 60
+        } else NA_real_
+      } else NA_real_
     },
     cloudiness_height    = {
       layers = x[["cloud_layer"]]
@@ -159,6 +231,7 @@ synop_parser = function(message, country = NULL, simplify = TRUE, as_data_frame 
     sunshine_duration    = .sg(x, "sunshine",         "value"),
     snow_depth           = .sg(x, "snow_depth",       "depth",             "value"),
     snow_depth_state     = .sg(x, "snow_depth",       "state_of_ground"),
+    sea_surface_temperature = .sg(x, "sea_surface_temperature", "value"),
     source               = source,
     stringsAsFactors = FALSE
   )
@@ -1208,21 +1281,21 @@ SYNOP = R6Class("SYNOP",
       # Parse section 1 groups (1sTTT, 2sTTT, 3P0P0P0, 4PPPP, etc.)
       next_grp = next_group()
       while (!is.null(next_grp)) {
-        if (grepl("^333|^444|^555", next_grp)) {
+        if (grepl("^333|^444|^555", next_grp) || .is_section2_header(next_grp)) {
           # Start of next section
           break
         }
-        
+
         # Try to get header, handle errors gracefully
+        # (the group is skipped below; do not advance here, otherwise the
+        # following valid group would be skipped as well)
         header = tryCatch({
           as.integer(substr(next_grp, 1, 1))
         }, error = function(e) {
           message(paste("Unable to parse header from group:", next_grp))
-          next_grp <<- next_group()
           return(NULL)
         }, warning = function(w) {
           message(paste("Warning parsing header from group:", next_grp))
-          next_grp <<- next_group()
           return(NULL)
         })
         
@@ -1329,14 +1402,47 @@ SYNOP = R6Class("SYNOP",
         next_grp = next_group()
       }
       
+      # SECTION 2: Maritime data (222Dsvs ...), reported by ships, buoys and some coastal stations.
+      # Its groups reuse the leading digits of section 1 (e.g. 1PwaPwaHwaHwa), so they must not
+      # be decoded as section 1 groups. Only sea surface temperature (0SnTwTwTw) is decoded.
+      if (!is.null(next_grp) && .is_section2_header(next_grp)) {
+        next_grp = next_group()
+        while (!is.null(next_grp) && !grepl("^333|^444|^555", next_grp)) {
+          if (grepl("^ICE", next_grp)) {
+            # ice data closes section 2; skip anything up to the next section
+            next_grp = next_group()
+            next
+          }
+          if (grepl("^0[01][0-9]{3}$", next_grp)) {
+            sst = suppressWarnings(as.integer(substr(next_grp, 3, 5)) / 10)
+            if (!is.na(sst)) {
+              data$sea_surface_temperature = list(
+                value = if (substr(next_grp, 2, 2) == "1") -sst else sst,
+                unit = "Cel"
+              )
+            }
+          }
+          next_grp = next_group()
+        }
+      }
+
       # SECTION 3: Additional observations
       if (!is.null(next_grp) && next_grp == "333") {
         next_grp = next_group()
         cloud_layers = list()
         highest_gusts = list()
         group_9 = list()  # Collect group 9 codes
-        
+        in_radiation = FALSE  # TRUE right after 55SSS / 553SS (followed by radiation groups j5FFFF)
+
         while (!is.null(next_grp) && !grepl("^444|^555", next_grp)) {
+          # Radiation groups (0FFFF ... 5FFFF) following 55SSS/553SS reuse the leading digits of
+          # other section 3 groups (e.g. 1snTxTxTx), so they must be skipped, not decoded.
+          if (in_radiation && grepl("^[0-5]", next_grp)) {
+            next_grp = next_group()
+            next
+          }
+          in_radiation = FALSE
+
           # Try to get header, handle errors gracefully
           header = tryCatch({
             as.integer(substr(next_grp, 1, 1))
@@ -1379,6 +1485,20 @@ SYNOP = R6Class("SYNOP",
               result = temp$decode(next_grp)
               if (!is.null(result)) {
                 data$minimum_temperature = result
+              }
+            } else if (header == 6) {
+              # Precipitation 6RRRtR (reported here when iR = 0 or 2, e.g. France, Spain)
+              precip = Precipitation$new()
+              result = precip$decode(next_grp)
+              if (!is.null(result)) {
+                data$precipitation_s3 = result
+              }
+            } else if (header == 7) {
+              # Total precipitation in the last 24 h: 7R24R24R24R24 (tenths of mm)
+              precip = Precipitation$new()
+              result = precip$decode(next_grp, tenths = TRUE)
+              if (!is.null(result)) {
+                data$precipitation_24h = result
               }
             } else if (header == 4) {
               # Snow depth: 4E'sss  (WMO No. 306, Section 3)
@@ -1433,6 +1553,11 @@ SYNOP = R6Class("SYNOP",
             } else if (header == 5) {
               # Section 3 group 5: only 55SSS (daily sunshine in 1/10 h) is implemented.
               # Pressure-change subgroups (j1 in 1..4) and radiation (j1 in 6..9) are skipped.
+              # Any 55jjj group (55SSS, 553SS, 5540j, ...) may be followed by radiation groups
+              # (j5FFFF), see `in_radiation`. SSS > 240 (e.g. 553SS) is not daily sunshine.
+              if (grepl("^55", next_grp)) {
+                in_radiation = TRUE
+              }
               if (substr(next_grp, 2, 2) == "5" && nchar(next_grp) >= 5) {
                 sss = substr(next_grp, 3, 5)
                 if (sss != "///") {
@@ -1464,6 +1589,7 @@ SYNOP = R6Class("SYNOP",
         # Parse group 9 codes (including highest gusts)
         if (length(group_9) > 0) {
           idx = 1
+          gust_period = NULL  # set by 907tt, applies to the following 911ff groups
           while (idx <= length(group_9)) {
             g = group_9[[idx]]
             tryCatch({
@@ -1471,7 +1597,11 @@ SYNOP = R6Class("SYNOP",
                 j1 = substr(g, 2, 2)  # Second character
                 j2 = substr(g, 3, 3)  # Third character
                 
-                if (j1 == "1") {
+                if (j1 == "0" && j2 == "7") {
+                  # 907tt - duration of the period of reference for the following group(s)
+                  gust_period = .decode_period_4077(substr(g, 4, 5))
+                  idx = idx + 1
+                } else if (j1 == "1") {
                   # Group 91xx - highest gusts
                   if (j2 == "0") {
                     # 910ff - gust with 10 min period
@@ -1510,7 +1640,7 @@ SYNOP = R6Class("SYNOP",
                     gust = HighestGust$new()
                     gust_data = gust$decode(gust_group,
                       unit = if (!is.null(data$wind_indicator)) data$wind_indicator$unit else NULL,
-                      time_before = list(value = 6, unit = "h")  # Default time before
+                      time_before = if (!is.null(gust_period)) gust_period else .default_gust_period(data)
                     )
                     if (!is.null(gust_data)) {
                       data$highest_gust[[length(data$highest_gust) + 1]] = gust_data
@@ -1836,21 +1966,18 @@ TimeBeforeObs = R6Class("TimeBeforeObs",
 CodeTable4019 = R6Class("CodeTable4019",
   inherit = CodeTable,
   public = list(
-    values = c(NULL, 6, 12, 18, 24, 1, 2, 3, 9, 15),
-    
+    # WMO code table 4019 (tR): 1 = 6 h, 2 = 12 h, 3 = 18 h, 4 = 24 h, 5 = 1 h,
+    # 6 = 2 h, 7 = 3 h, 8 = 9 h, 9 = 15 h; 0 = period defined regionally (unknown here)
+    values = c(6, 12, 18, 24, 1, 2, 3, 9, 15),
+
     initialize = function() {
       self$table_name = "4019"
     },
-    
+
     decode_internal = function(t, ...) {
-      t_int = as.integer(t) + 1
-      if (t_int >= 1 && t_int <= length(self$values)) {
-        val = self$values[[t_int]]
-        if (!is.null(val)) {
-          list(value = val, unit = "h")
-        } else {
-          NULL
-        }
+      t_int = as.integer(t)
+      if (!is.na(t_int) && t_int >= 1 && t_int <= length(self$values)) {
+        list(value = self$values[[t_int]], unit = "h")
       } else {
         NULL
       }

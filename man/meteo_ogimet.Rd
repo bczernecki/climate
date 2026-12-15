@@ -57,8 +57,11 @@ instead of a \code{data.frame}. A warning is emitted when used with
 \strong{synop output} (\code{source = "synop"}, \code{simplified = TRUE} or \code{return_list = TRUE} \verb{$data}):
 A \code{data.frame} with one row per decoded SYNOP observation and approx. 20 columns:
 \code{date} (POSIXct UTC), \code{station}, \code{t2m}, \code{dpt2m}, \code{rel_hum}, \code{tmax},
-\code{tmin}, \code{wd}, \code{ws}, \code{gust}, \code{press}, \code{slp}, \code{press_tend}, \code{precip},
+\code{tmin}, \code{wd}, \code{ws}, \code{gust}, \code{press}, \code{slp}, \code{press_tend}, \code{precip}, \code{precip_time},
 \code{Nt}, \code{Nh}, \code{N_base}, \code{insol}, \code{visibility}, \code{snow}.
+\code{precip} is the precipitation amount (mm) over the last \code{precip_time} hours; the period
+differs between observations (e.g. 1 h, 6 h, 12 h), so filter by \code{precip_time} before
+summing \code{precip} to avoid double counting.
 
 \strong{synop output} (\code{source = "synop"}, \code{simplified = FALSE}):
 A \code{data.frame} with 30+ columns from \code{\link[=synop_parser]{synop_parser()}}, prefixed by \code{station_id}
