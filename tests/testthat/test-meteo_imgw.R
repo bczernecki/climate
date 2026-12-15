@@ -23,5 +23,10 @@ test_that("meteo_imgw works!", {
     expect_message(suppressWarnings(meteo_imgw_daily(rank = "synop", year = 2001, station = "blabla")))
     leszno = meteo_imgw(interval = "monthly", rank = "synop", year = 2020:2021, station = "LESZNO")
     testthat::expect_equal(nrow(leszno), 24)
+    # selection by IMGW-PIB code and WMO ID gives the same station:
+    by_code = meteo_imgw(interval = "monthly", rank = "synop", year = 2021, station = 352160330)
+    by_wmo = meteo_imgw(interval = "monthly", rank = "synop", year = 2021, station = 12330)
+    testthat::expect_equal(nrow(by_code), 12)
+    testthat::expect_equal(by_code, by_wmo)
   }
 })

@@ -50,13 +50,14 @@ test_that("check_message_for_non_existing_station", {
     message("No internet connection! \n")
     return(invisible(NULL))
   } else {
-    expect_true(
-      nrow(
-        meteo_imgw_daily(rank = "precip",
-                                  year = 2002,
-                                  coords = TRUE,
-                                  station = 9999)
-      ) > 160000)
+    expect_message(
+      res <- meteo_imgw_daily(rank = "precip",
+                              year = 2002,
+                              coords = TRUE,
+                              station = 9999),
+      "None of the selected station"
+    )
+    expect_null(res)
   }
 })
 

@@ -24,12 +24,13 @@ meteo_imgw_daily(
 
 \item{coords}{add coordinates of the station (logical value TRUE or FALSE)}
 
-\item{station}{name of meteorological station(s).
-It accepts vector of names (characters in CAPITAL LETTERS);
-Important: Some stations may have changed names over time in the IMGW-PIB
-database and thus providing both names is needed
-(e.g. \code{station = c("POZNAŃ", "POZNAŃ-ŁAWICA", "WARSZAWA", "WARSZAWA-OKĘCIE")}).
-Stations' IDs (numeric) are no longer valid}
+\item{station}{name(s) or ID(s) of meteorological station(s).
+Names should be given in CAPITAL LETTERS (partial matches are accepted).
+IDs can be given as numbers or strings: 9-digit IMGW-PIB codes (e.g. \code{352160330})
+or 5-digit WMO IDs for SYNOP stations (e.g. \code{12330}); names and IDs can be mixed.
+Please note that station names may change over time and thus sometimes 2 names
+are required, e.g. \code{c("POZNAŃ", "POZNAŃ-ŁAWICA")} - using IDs avoids this problem.
+A message is shown for stations that are not found.}
 
 \item{allow_failure}{logical - whether to proceed or stop on failure. By default set to TRUE (i.e. don't stop on error). For debugging purposes change to FALSE}
 

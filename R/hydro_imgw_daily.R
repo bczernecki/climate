@@ -3,8 +3,10 @@
 #' Downloading daily hydrological data from the danepubliczne.imgw.pl collection
 #'
 #' @param year vector of years (e.g., 1966:2000)
-#' @param station name or ID of hydrological station(s).
-#' It accepts names (characters in CAPITAL LETTERS) or stations' IDs (numeric)
+#' @param station name(s) or ID(s) of hydrological station(s).
+#' Names should be given in CAPITAL LETTERS (partial matches are accepted);
+#' IDs are 9-digit IMGW-PIB codes (e.g. `150140010`) given as numbers or strings.
+#' Names and IDs can be mixed. A message is shown for stations that are not found.
 #' @param allow_failure logical - whether to proceed or stop on failure. By default set to TRUE (i.e. don't stop on error). For debugging purposes change to FALSE
 #' @param ... other parameters that may be passed to the 'shortening' function that shortens column names
 #' @importFrom utils download.file unzip read.csv
@@ -52,6 +54,7 @@ hydro_imgw_daily_bp = function(year,
   all_data = NULL
   codz_data = NULL
   zjaw_data = NULL
+  stations_found = NULL
   
   temp = tempfile()
   test_url(link = paste0(base_url, interval_pl, "/"), output = temp)
@@ -125,20 +128,17 @@ hydro_imgw_daily_bp = function(year,
                                              all.x = TRUE)
     
     if (!is.null(station)) {
-      if (is.character(station)) {
-        inds = unique(as.numeric(unlist(sapply(station, function(x) grep(pattern = x, x = trimws(all_data[[length(all_data)]]$PSNZWP))))))
-        if (any(is.na(inds)) || length(inds) == 0) {
-          env$logs = c(
-            env$logs,
-            paste("At least one of selected station(s) is not available in the database. Returning all available stations")
-          )
-        } else {
-          all_data[[length(all_data)]] = all_data[[length(all_data)]][inds, ]
-        }
-      }
+      year_data = all_data[[length(all_data)]]
+      m = imgw_match_stations(year_data, station,
+                              id_col = "PSKDSZS",
+                              name_col = "PSNZWP",
+                              type = "hydro")
+      stations_found = if (is.null(stations_found)) m$found else stations_found | m$found
+      all_data[[length(all_data)]] = year_data[m$rows]
     }
     
   } # end of loop for years (if more than 1 specified)
+  imgw_report_missing_stations(stations_found)
   
   all_data = do.call(rbind, all_data)
   all_data[all_data == 9999] = NA            

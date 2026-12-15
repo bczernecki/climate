@@ -16,9 +16,11 @@
 #' @param coords add coordinates of the station (logical value `TRUE` or `FALSE`).
 #'   Default `FALSE`.
 #' @param station name of meteorological station(s).
-#'   For ranks `"synop"`, `"climate"`, `"precip"`: station name(s) in CAPITAL LETTERS.
+#'   For ranks `"synop"`, `"climate"`, `"precip"`: station name(s) in CAPITAL LETTERS
+#'   or station ID(s): 9-digit IMGW-PIB codes (e.g. `352160330`) or 5-digit WMO IDs
+#'   for SYNOP stations (e.g. `12330`).
 #'   Please note that station names may change over time — sometimes two names are required,
-#'   e.g. `c("POZNAŃ", "POZNAŃ-ŁAWICA")`.
+#'   e.g. `c("POZNAŃ", "POZNAŃ-ŁAWICA")`; using IDs avoids this problem.
 #'   For `rank = "telemetry"`: station name(s) as listed by `stations_meteo_imgw_telemetry()`.
 #'   `NULL` (default) downloads all available stations.
 #' @param parameters character vector of parameter codes to download.

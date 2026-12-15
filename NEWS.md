@@ -1,4 +1,12 @@
-# climate 1.4.4
+# climate 1.4.3
+
+Support for station selection by both, station name or station ID in `hydro_imgw*()` and `meteo_imgw*()`:
+
+* Selective download for IMGW stations is again able to select stations not only by name but also by ID in `hydro_imgw*()` and `meteo_imgw*()`:
+  9-digit IMGW-PIB codes (e.g. `150140010`, `352160330`) or, for SYNOP stations, WMO IDs (e.g. `12330`).
+  Names and IDs can be mixed in one vector
+* Stations that are not found are reported with a message.
+  If none of the selected stations is found then entire year is returned
 
 Fixes in the SYNOP decoder (`synop_parser()`, used by `meteo_ogimet(source = "synop")`):
 

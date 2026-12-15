@@ -8,7 +8,13 @@
 #' @param status leave the columns with measurement and observation statuses
 #' (default status = FALSE - i.e. the status columns are deleted)
 #' @param coords add coordinates of the station (logical value TRUE or FALSE)
-#' @param station name of meteorological station(s) (character vector)
+#' @param station name(s) or ID(s) of meteorological station(s).
+#' Names should be given in CAPITAL LETTERS (partial matches are accepted).
+#' IDs can be given as numbers or strings: 9-digit IMGW-PIB codes (e.g. `352160330`)
+#' or 5-digit WMO IDs for SYNOP stations (e.g. `12330`); names and IDs can be mixed.
+#' Please note that station names may change over time and thus sometimes 2 names
+#' are required, e.g. `c("POZNAŃ", "POZNAŃ-ŁAWICA")` - using IDs avoids this problem.
+#' A message is shown for stations that are not found.
 #' @param allow_failure logical - whether to proceed or stop on failure. By default set to TRUE (i.e. don't stop on error). For debugging purposes change to FALSE
 #' @param ... other parameters that may be passed to the 'shortening'
 #' function that shortens column names
@@ -243,20 +249,10 @@ meteo_imgw_hourly_bp = function(rank,
   all_data = all_data[all_data$ROK %in% year, ] # clip only to selected years
 
   # station selection and names cleaning:
-  if (!is.null(station)) {
-    if (is.character(station)) {
-      find_all_station_names(station)
-      inds = unique(as.numeric(unlist(sapply(station, function(x) grep(pattern = x, x = trimws(all_data$POST))))))
-      if (any(is.na(inds)) || length(inds) == 0) {
-        env$logs = c(
-          env$logs,
-          paste("At least one of selected station(s) is not available in the database. Returning all available stations")
-        )
-      } else {
-        all_data = all_data[inds, ]
-      }
-    }
-  }
+  all_data = imgw_filter_stations(all_data, station,
+                                  id_col = c("NSP", "id"),
+                                  name_col = "POST",
+                                  type = "meteo")
   all_data$POST = trimws(all_data$POST)
 
   # sortowanie w zaleznosci od nazw kolumn - raz jest "kod stacji", raz "id"
